@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة تعلم الصلاة</title>
+
+<style>
+body{
+    margin:0;
+    font-family: "Tahoma", sans-serif;
+    background: linear-gradient(#f3f7f2,#dce8e1);
+    color:#2f4f4f;
+}
+.screen{
+    display:none;
+    padding:20px;
+    text-align:center;
+}
+.active{
+    display:block;
+}
+h1,h2{
+    color:#3a6b5c;
+}
+button{
+    padding:12px 20px;
+    margin:8px;
+    border:none;
+    border-radius:12px;
+    font-size:16px;
+    background:#6fa8a1;
+    color:white;
+}
+button:active{
+    transform:scale(0.95);
+}
+.option{
+    display:block;
+    background:#e9f3ef;
+    color:#2f4f4f;
+    margin:10px auto;
+    padding:12px;
+    border-radius:10px;
+    border:2px solid #6fa8a1;
+}
+.score{
+    font-size:18px;
+    margin-bottom:10px;
+}
+.ayah{
+    background:#fff;
+    border-radius:10px;
+    padding:15px;
+    margin:15px 0;
+    border:2px dashed #6fa8a1;
+}
+</style>
+</head>
+
+<body>
+
+<!-- شاشة البداية -->
+<div id="start" class="screen active">
+    <h1>🌙 لعبة تعلّم الصلاة 🌙</h1>
+    <p>لعبة ممتعة تساعدك على تعلّم الصلاة خطوة خطوة</p>
+    <button onclick="startGame()">ابدأ اللعبة</button>
+</div>
+
+<!-- شاشة اللعبة -->
+<div id="game" class="screen">
+    <div class="score">⭐ النقاط: <span id="score">0</span></div>
+    <h2 id="question"></h2>
+    <div id="options"></div>
+</div>
+
+<!-- شاشة النهاية -->
+<div id="end" class="screen">
+    <h1>🎉 أحسنت 🎉</h1>
+    <p>أنهيت جميع المراحل</p>
+    <p>مجموع نقاطك: <span id="finalScore"></span></p>
+</div>
+
+<script>
+let score = 0;
+let current = 0;
+
+const questions = [
+/* مواقيت الصلاة */
+{q:"كم عدد الصلوات اليومية؟", o:["3","5","7"], a:1},
+{q:"متى وقت صلاة الصبح؟", o:["من الزوال إلى الغروب","من الفجر إلى طلوع الشمس","من الغروب إلى منتصف الليل"], a:1},
+{q:"متى وقت صلاة الظهر؟", o:["من زوال الشمس","من الفجر","من منتصف الليل"], a:0},
+{q:"متى وقت صلاة العصر؟", o:["من الغروب","من زوال الشمس إلى الغروب","من الفجر"], a:1},
+{q:"متى وقت صلاة المغرب؟", o:["من الغروب","من الفجر","من الزوال"], a:0},
+{q:"متى وقت صلاة العشاء؟", o:["من الغروب إلى منتصف الليل","من الفجر","من الزوال"], a:0},
+
+/* عدد الركعات */
+{q:"كم ركعة صلاة الصبح؟", o:["2","3","4"], a:0},
+{q:"كم ركعة صلاة المغرب؟", o:["2","3","4"], a:1},
+{q:"كم ركعة صلاة الظهر؟", o:["2","3","4"], a:2},
+{q:"كم ركعة صلاة العصر؟", o:["4","2","3"], a:0},
+{q:"كم ركعة صلاة العشاء؟", o:["3","4","2"], a:1},
+
+/* أركان الصلاة */
+{q:"ماذا نقول في تكبيرة الإحرام؟", o:["سبحان ربي العظيم","الله أكبر","الحمد لله"], a:1},
+{q:"ماذا نقول في الركوع؟", o:["سبحان ربي الأعلى","سبحان ربي العظيم وبحمده","الله أكبر"], a:1},
+{q:"ماذا نقول في السجود؟", o:["سبحان ربي الأعلى وبحمده","سبحان ربي العظيم","سمع الله لمن حمده"], a:0},
+{q:"ماذا نقول في الاعتدال من الركوع؟", o:["الله أكبر","سمع الله لمن حمده","سبحان الله"], a:1},
+{q:"ماذا نقول عند الجلوس بين السجدتين؟", o:["الله أكبر","سبحان الله","الحمد لله"], a:0},
+
+/* التسبيحات */
+{q:"ماذا نقرأ في الركعة الثالثة والرابعة؟", o:["سورة الفاتحة","التسبيحات","القنوت"], a:1},
+{q:"التسبيحات هي:", o:["سبحان الله والحمد لله ولا إله إلا الله والله أكبر","الله أكبر فقط","الحمد لله فقط"], a:0},
+
+/* القنوت */
+{q:"متى نقرأ القنوت؟", o:["قبل الركوع في الركعة الثانية","بعد السجود","في التشهد"], a:0},
+{q:"ما هو القنوت؟", o:["دعاء","سجود","ركوع"], a:0},
+
+/* التشهد */
+{q:"ماذا نقول في التشهد؟", o:[
+"أشهد أن لا إله إلا الله وحده لا شريك له...",
+"سبحان ربي العظيم",
+"الله أكبر"], a:0},
+
+/* التسليم */
+{q:"بماذا نختم الصلاة؟", o:["التسليم","القنوت","الركوع"], a:0},
+
+/* الآية */
+{q:"قال الله تعالى:", o:[
+"حافظوا على الصلاة والصلاة الوسطى",
+"وأقيموا الصلاة وآتوا الزكاة",
+"رب زدني علما"], a:0},
+
+/* تكملة لبلوغ 50 مرحلة (مراجعة ذكية) */
+];
+
+while(questions.length < 50){
+    questions.push(questions[Math.floor(Math.random()*questions.length)]);
+}
+
+function startGame(){
+    document.getElementById("start").classList.remove("active");
+    document.getElementById("game").classList.add("active");
+    loadQuestion();
+}
+
+function loadQuestion(){
+    if(current >= 50){
+        endGame();
+        return;
+    }
+    const q = questions[current];
+    document.getElementById("question").innerText = "المرحلة " + (current+1) + ": " + q.q;
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+    q.o.forEach((opt,i)=>{
+        const btn = document.createElement("button");
+        btn.className="option";
+        btn.innerText=opt;
+        btn.onclick=()=>checkAnswer(i);
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(i){
+    if(i === questions[current].a){
+        score += 10;
+        document.getElementById("score").innerText = score;
+    }
+    current++;
+    loadQuestion();
+}
+
+function endGame(){
+    document.getElementById("game").classList.remove("active");
+    document.getElementById("end").classList.add("active");
+    document.getElementById("finalScore").innerText = score;
+}
+</script>
+
+</body>
+</html>
